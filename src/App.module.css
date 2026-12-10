@@ -1,0 +1,26 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--layout-app-max-width);
+  min-height: 100dvh;
+  background: var(--color-ground);
+}
+
+/* On wider screens, frame the phone column so the layout reads as mobile. */
+@media (min-width: 600px) {
+  .shell {
+    background: var(--color-sunken);
+  }
+
+  .app {
+    box-shadow: 0 0 0 1px var(--color-border);
+  }
+}

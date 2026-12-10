@@ -1,0 +1,109 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+}
+
+.compact {
+  background: var(--color-peach);
+  color: var(--color-ink);
+}
+
+.full {
+  gap: 14px;
+  padding: var(--space-5);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eyebrow {
+  font-size: var(--size-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.number {
+  font-family: var(--font-display);
+  font-size: var(--size-4xl);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+}
+
+.full .number {
+  font-size: var(--size-5xl);
+}
+
+.outOf {
+  margin-left: 2px;
+  font-size: 0.4em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: normal;
+  opacity: 0.75;
+}
+
+.count {
+  flex-shrink: 0;
+  font-size: var(--size-md);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 14px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--size-sm);
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+/* On the cobalt card the "high" segment is cream so it stays visible. */
+.seg-high {
+  background: var(--color-on-primary);
+}
+
+.seg-source {
+  background: var(--color-mint);
+}
+
+.seg-low {
+  background: var(--color-peach);
+}

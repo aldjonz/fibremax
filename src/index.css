@@ -1,0 +1,152 @@
+/* Global base styles. Every value comes from the design tokens. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--color-ground);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--size-base);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:hover {
+  color: var(--color-accent);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Screen transitions (see src/lib/transitions.ts) ----------
+   Open: the screen grows out of the row or button that opened it while the main screen
+   recedes and dims behind. Close: the reverse, shrinking back into where it came from. */
+::view-transition-group(*) {
+  animation-duration: var(--motion-screen);
+  animation-timing-function: var(--motion-spring);
+}
+
+/* The moving card: clipped to its bounds with rounded corners, so the screen is revealed
+   from the top as it grows (the images keep their width and aspect, not stretched). */
+::view-transition-group(zoom-screen) {
+  overflow: clip;
+  border-radius: 24px;
+}
+
+html[data-zoom='open']::view-transition-old(zoom-screen) {
+  animation: vt-fade-out 140ms ease-out both;
+}
+
+html[data-zoom='open']::view-transition-new(zoom-screen) {
+  animation: vt-fade-in 140ms ease-out both;
+}
+
+html[data-zoom='close']::view-transition-old(zoom-screen) {
+  animation: vt-fade-out 200ms 160ms ease-in both;
+}
+
+html[data-zoom='close']::view-transition-new(zoom-screen) {
+  animation: vt-fade-in 200ms 160ms ease-in both;
+}
+
+html[data-zoom='open']::view-transition-old(root) {
+  animation: vt-recede var(--motion-screen) var(--motion-spring) both;
+}
+
+html[data-zoom='open']::view-transition-new(root),
+html[data-zoom='close']::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-zoom='close']::view-transition-new(root) {
+  animation: vt-recede var(--motion-screen) var(--motion-spring) reverse both;
+}
+
+/* Splash: the logo flies to its place while the splash fades away. */
+::view-transition-group(splash-logo) {
+  animation-duration: 1100ms;
+}
+
+html[data-zoom='splash']::view-transition-old(root),
+html[data-zoom='splash']::view-transition-new(root) {
+  animation-duration: 700ms;
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-recede {
+  to {
+    transform: scale(0.94);
+    filter: brightness(0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,55 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--size-md);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.score {
+  min-width: 46px;
+}
+
+.band-high {
+  background: var(--band-high-bg);
+  color: var(--band-high-fg);
+}
+
+.band-source {
+  background: var(--band-source-bg);
+  color: var(--band-source-fg);
+}
+
+.band-low {
+  background: var(--band-low-bg);
+  color: var(--band-low-fg);
+}
+
+.evidence {
+  flex-shrink: 0;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1.4;
+}
+
+.evidence-strong {
+  background: var(--evidence-strong-bg);
+  color: var(--evidence-strong-fg);
+}
+
+.evidence-moderate {
+  background: var(--evidence-moderate-bg);
+  color: var(--evidence-moderate-fg);
+}
+
+.evidence-emerging {
+  background: var(--evidence-emerging-bg);
+  color: var(--evidence-emerging-fg);
+}

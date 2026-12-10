@@ -1,0 +1,9 @@
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--color-ground);
+  /* Shared with the row or button that opened it; see src/lib/transitions.ts */
+  view-transition-name: zoom-screen;
+}

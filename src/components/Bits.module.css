@@ -1,0 +1,222 @@
+.surface {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* Text field */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: var(--size-md);
+  font-weight: var(--weight-semibold);
+}
+
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--size-lg);
+}
+
+.input::placeholder {
+  color: var(--color-muted);
+}
+
+.hint {
+  font-size: var(--size-sm);
+  color: var(--color-muted);
+}
+
+/* Notice */
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--color-ground);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-raised);
+}
+
+.danger {
+  background: var(--color-danger-bg);
+}
+
+.noticeText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.noticeTitle {
+  font-family: var(--font-display);
+  font-size: var(--size-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title);
+}
+
+.noticeBody {
+  font-size: var(--size-md);
+  line-height: var(--leading-body);
+  color: var(--color-text);
+}
+
+.noticeActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.noticeActions > :first-child {
+  flex: 1;
+}
+
+/* Sheet */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  background: var(--color-scrim);
+  animation: scrim-in var(--motion-sheet) var(--motion-ease) backwards;
+  transition: background-color 240ms var(--motion-exit);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-height: 85%;
+  overflow-y: auto;
+  padding: var(--space-3) var(--layout-gutter) calc(28px + env(safe-area-inset-bottom));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-ground);
+  color: var(--color-ink);
+}
+
+.sheet {
+  /* backwards: only before and during the slide, so a drag can move it afterwards */
+  animation: sheet-in var(--motion-sheet) var(--motion-spring) backwards;
+  transition: transform var(--motion-sheet) var(--motion-spring);
+}
+
+/* Closing: slide down from wherever it is (even mid-drag) while the scrim clears. */
+.closing {
+  background-color: transparent;
+  pointer-events: none;
+}
+
+.closing .sheet {
+  transform: translateY(100%) !important;
+  transition: transform 240ms var(--motion-exit);
+}
+
+/* Handle and title: the part you drag down. */
+.sheetTop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--layout-gutter)) 0;
+  padding: var(--space-3) var(--layout-gutter) 0;
+  touch-action: none;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .sheet {
+    animation: none;
+    transition: none;
+  }
+}
+
+.sheetFixed {
+  height: min(560px, 82%);
+  overflow: hidden;
+}
+
+.handle {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-handle);
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sheetTitle {
+  font-family: var(--font-display);
+  font-size: var(--size-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title);
+}
+
+/* Status pill */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--layout-tap-target);
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: var(--size-base);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.status-camera {
+  background: var(--color-camera-overlay);
+  color: var(--color-on-camera);
+}
+
+.status-light {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  animation: pulse 1.2s var(--motion-ease) infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 40%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}

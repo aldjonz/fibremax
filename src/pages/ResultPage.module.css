@@ -1,0 +1,95 @@
+.method {
+  font-size: var(--size-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-muted);
+}
+
+.body {
+  gap: 14px;
+  padding-top: 0;
+}
+
+.scoreCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.scoreFacts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.grams {
+  font-size: var(--size-title);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+}
+
+.per {
+  font-size: var(--size-md);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
+.threshold {
+  font-size: var(--size-sm);
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+.researchHeading {
+  font-size: 18px;
+  font-weight: var(--weight-bold);
+}
+
+.claim {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.claimTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.claimText {
+  font-size: var(--size-base);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.claimMeta {
+  font-size: var(--size-sm);
+  color: var(--color-muted);
+}
+
+.claimMeta a {
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.footer {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.dataSource {
+  grid-column: 1 / -1;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--size-sm);
+  color: var(--color-muted);
+}

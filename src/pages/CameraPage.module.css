@@ -1,0 +1,255 @@
+.zoom {
+  background: var(--color-camera);
+}
+
+.camera {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100dvh;
+  /* clip, not hidden: hidden can still be scrolled by focus, which threw the type-it sheet off */
+  overflow: clip;
+  background: var(--color-camera);
+  color: var(--color-on-camera);
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.topBar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: var(--space-4) var(--layout-gutter);
+}
+
+/* Viewfinder: frame plus a status line under it */
+.viewfinder {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  padding: 0 var(--layout-gutter) 160px;
+}
+
+.reticle {
+  position: relative;
+  width: min(260px, 70vw);
+  aspect-ratio: 1;
+}
+
+.reticle span {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-color: var(--color-on-camera);
+  border-style: solid;
+  border-width: 0;
+}
+
+.reticle .cornerTl {
+  top: 0;
+  left: 0;
+  border-top-width: 4px;
+  border-left-width: 4px;
+  border-top-left-radius: 18px;
+}
+
+.reticle .cornerTr {
+  top: 0;
+  right: 0;
+  border-top-width: 4px;
+  border-right-width: 4px;
+  border-top-right-radius: 18px;
+}
+
+.reticle .cornerBl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 4px;
+  border-left-width: 4px;
+  border-bottom-left-radius: 18px;
+}
+
+.reticle .cornerBr {
+  right: 0;
+  bottom: 0;
+  border-right-width: 4px;
+  border-bottom-width: 4px;
+  border-bottom-right-radius: 18px;
+}
+
+.hint {
+  max-width: 300px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-camera-control);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--color-on-camera);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+.fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 280px;
+  text-align: center;
+}
+
+.fallbackTitle {
+  font-family: var(--font-display);
+  font-size: var(--size-xl);
+  font-weight: var(--weight-bold);
+}
+
+.fallbackBody {
+  font-size: var(--size-base);
+  color: var(--color-on-camera-muted);
+}
+
+/* Notices sit above the controls */
+.notices {
+  position: absolute;
+  right: var(--layout-gutter);
+  bottom: calc(176px + env(safe-area-inset-bottom));
+  left: var(--layout-gutter);
+  z-index: 3;
+}
+
+/* Tip or status just above the shutter, then the controls */
+.bottom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: calc(var(--space-11) + env(safe-area-inset-bottom));
+}
+
+.prompt {
+  display: flex;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--layout-gutter);
+}
+
+/* Keyboard | shutter (centred) | empty */
+.controls {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  padding: 0 var(--layout-gutter);
+}
+
+.side {
+  display: flex;
+  justify-content: center;
+}
+
+.shutter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  padding: 0;
+  border: 4px solid var(--color-on-camera);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  /* A soft dark edge keeps the cream ring visible over bright scenes. */
+  box-shadow:
+    0 0 0 1px var(--color-camera-control-edge-dark),
+    0 2px 12px var(--color-camera-control-edge-dark);
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.shutter:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.shutter:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.shutterInner {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+
+/* Type-the-food sheet: results fill the space above the input, sitting at its bottom */
+.results {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+}
+
+.resultsNote {
+  padding: 0 var(--space-1);
+  font-size: var(--size-base);
+  color: var(--color-muted);
+}
+
+.matches {
+  display: flex;
+  /* Best match at the bottom, next to the input; a long list starts scrolled to it. */
+  flex-direction: column-reverse;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--size-lead);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+}
+
+.match svg {
+  color: var(--color-muted);
+}
+
+.noMatches {
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-peach);
+  color: var(--color-text);
+  font-size: var(--size-base);
+}

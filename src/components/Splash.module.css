@@ -1,0 +1,31 @@
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--color-ground);
+  transition: opacity 400ms var(--motion-ease);
+}
+
+.fading {
+  opacity: 0;
+}
+
+.mark {
+  width: min(60vw, 240px);
+  animation: splash-in 620ms var(--motion-spring) both;
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark {
+    animation: none;
+  }
+}
