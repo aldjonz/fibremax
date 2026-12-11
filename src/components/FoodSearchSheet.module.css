@@ -1,0 +1,53 @@
+/* Results fill the space above the input, sitting at its bottom */
+.results {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+}
+
+.resultsNote {
+  padding: 0 var(--space-1);
+  font-size: var(--size-base);
+  color: var(--color-muted);
+}
+
+.matches {
+  display: flex;
+  /* Best match at the bottom, next to the input; a long list starts scrolled to it. */
+  flex-direction: column-reverse;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--size-lead);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+}
+
+.match svg {
+  color: var(--color-muted);
+}
+
+.noMatches {
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-peach);
+  color: var(--color-text);
+  font-size: var(--size-base);
+}

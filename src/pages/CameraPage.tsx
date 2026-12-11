@@ -1,88 +1,72 @@
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { Notice, Sheet, StatusPill, TextField } from '../components/Bits.tsx'
+import { useLocation } from 'react-router'
+import { Notice, StatusPill } from '../components/Bits.tsx'
 import { Button } from '../components/Button.tsx'
+import { FoodSearchSheet } from '../components/FoodSearchSheet.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { IconButton } from '../components/IconButton.tsx'
 import { ZoomScreen } from '../components/ZoomScreen.tsx'
 import { useCamera, useLiveBarcode } from '../hooks/useCamera.ts'
-import { useFoodSearch, useRecordFood, useScanBarcode } from '../hooks/queries.ts'
-import { api, isDemoMode } from '../lib/api/index.ts'
+import { useMealFlow, useResearchFlow, type CameraFlow, type Problem } from '../hooks/useCameraFlow.ts'
 import { findBarcode } from '../lib/barcode.ts'
-import { setZoomDirection } from '../lib/transitions.ts'
 import { canvasToJpeg, drawToCanvas, raceBarcodeAgainstPhoto } from '../lib/scanFlow.ts'
-import type { FoodMatch, Scan } from '../lib/types.ts'
+import type { FoodMatch } from '../lib/types.ts'
 import styles from './CameraPage.module.css'
 
-type Phase =
-  | { name: 'aiming' }
-  | { name: 'checking-photo' }
-  | { name: 'barcode-found' }
-  | { name: 'no-match' }
-  | { name: 'photo-off' }
-  | { name: 'barcode-unknown' }
-  | { name: 'no-fibre'; product: string }
-  | { name: 'error' }
+type Phase = { name: 'aiming' } | { name: 'checking-photo' } | { name: 'barcode-found' } | { name: 'error' } | Problem
 
 /** Photo long side sent for identification; small keeps uploads fast. */
 const PHOTO_MAX_SIDE = 768
 
-/** Zooms out of the Scan button, and back into it when closed. */
+/** Scan a snack or plate to log it. Zooms out of the Scan button, and back into it when closed. */
 export function CameraPage() {
+  const flow = useMealFlow()
   return (
     <ZoomScreen className={styles.zoom}>
-      <CameraScreen />
+      <CameraScreen flow={flow} />
     </ZoomScreen>
   )
 }
 
-function CameraScreen() {
-  const navigate = useNavigate()
+/** Scan a single food for its score and research. Part of the research path, hidden for now. */
+export function ResearchCameraPage() {
+  const flow = useResearchFlow()
+  return (
+    <ZoomScreen className={styles.zoom}>
+      <CameraScreen flow={flow} />
+    </ZoomScreen>
+  )
+}
+
+function CameraScreen({ flow }: { flow: CameraFlow }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const camera = useCamera(videoRef)
-  const scanBarcode = useScanBarcode()
-  const recordFood = useRecordFood()
+  // Closing goes back to the tab the Scan button was on.
+  const openedFrom = (useLocation().state as { from?: string } | null)?.from ?? flow.home
   const [phase, setPhase] = useState<Phase>({ name: 'aiming' })
   const [typing, setTyping] = useState(false)
 
   const isLive = camera === 'live'
   const busy = phase.name === 'checking-photo' || phase.name === 'barcode-found'
 
-  const showResult = useCallback(
-    (scan: Scan) => {
-      setZoomDirection('open')
-      navigate(`/result/${scan.id}`, { replace: true, viewTransition: true })
-    },
-    [navigate],
-  )
-  const { mutateAsync: scanCode } = scanBarcode
-  const { mutateAsync: saveFood } = recordFood
-
   const handleBarcode = useCallback(
     async (code: string) => {
       setPhase({ name: 'barcode-found' })
       try {
-        const result = await scanCode(code)
-        if (result.status === 'found') {
-          showResult(result.scan)
-        } else if (result.status === 'no_fibre') {
-          setPhase({ name: 'no-fibre', product: result.name })
-        } else {
-          setPhase({ name: 'barcode-unknown' })
-        }
+        const problem = await flow.barcode(code)
+        if (problem) setPhase(problem)
       } catch {
         setPhase({ name: 'error' })
       }
     },
-    [scanCode, showResult],
+    [flow],
   )
 
   const scanning = isLive && phase.name === 'aiming' && !typing
   useLiveBarcode(videoRef, scanning, handleBarcode)
 
-
-  /** Shutter or chosen photo: check for a barcode while identifying the food. */
+  /** Shutter or chosen photo: check for a barcode while identifying the food in it. */
   const checkImage = useCallback(
     async (source: HTMLVideoElement | ImageBitmap) => {
       setPhase({ name: 'checking-photo' })
@@ -90,17 +74,16 @@ function CameraScreen() {
         const photo = await canvasToJpeg(drawToCanvas(source, PHOTO_MAX_SIDE))
         const outcome = await raceBarcodeAgainstPhoto({
           detectBarcode: () => findBarcode(source),
-          identify: (signal) => api.identifyPhoto(photo, signal),
+          identify: (signal) => flow.identify(photo, signal),
         })
         if (outcome.kind === 'barcode') return handleBarcode(outcome.code)
-        if (outcome.result.status === 'no_match') return setPhase({ name: 'no-match' })
-        if (outcome.result.status === 'unavailable') return setPhase({ name: 'photo-off' })
-        showResult(await saveFood({ food: outcome.result.food, method: 'photo' }))
+        const problem = await outcome.result()
+        if (problem) setPhase(problem)
       } catch {
         setPhase({ name: 'error' })
       }
     },
-    [handleBarcode, saveFood, showResult],
+    [flow, handleBarcode],
   )
 
   const onShutter = () => {
@@ -121,7 +104,7 @@ function CameraScreen() {
   }
 
   const chooseFood = (food: FoodMatch) =>
-    saveFood({ food, method: 'typed' }).then(showResult, () => {
+    flow.typed(food).catch(() => {
       setTyping(false)
       setPhase({ name: 'error' })
     })
@@ -135,7 +118,7 @@ function CameraScreen() {
       <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFileChosen} />
 
       <div className={styles.topBar}>
-        <IconButton icon="close" label="Close scanner" tone="camera" to="/" />
+        <IconButton icon="close" label="Close scanner" tone="camera" to={openedFrom} />
       </div>
 
       <div className={styles.viewfinder}>
@@ -165,7 +148,7 @@ function CameraScreen() {
       <div className={styles.notices}>
         {phase.name === 'no-match' && (
           <Notice
-            title="We couldn't identify that"
+            title={flow.noMatchTitle}
             actions={
               <>
                 <Button onClick={resume}>Got it</Button>
@@ -175,7 +158,7 @@ function CameraScreen() {
               </>
             }
           >
-            Packaged food like pasta? Point the camera at its barcode and we'll pick it up automatically.
+            {flow.noMatchHelp}
           </Notice>
         )}
         {phase.name === 'photo-off' && (
@@ -255,64 +238,16 @@ function CameraScreen() {
         </div>
       </div>
 
-      {typing && <TypeFoodSheet onClose={() => setTyping(false)} onChoose={chooseFood} saving={recordFood.isPending} />}
-    </div>
-  )
-}
-
-function TypeFoodSheet({
-  onClose,
-  onChoose,
-  saving,
-}: {
-  onClose: () => void
-  onChoose: (food: FoodMatch) => void
-  saving: boolean
-}) {
-  const [query, setQuery] = useState('')
-  const search = useFoodSearch(query)
-  const matches = search.data ?? []
-  const hasQuery = query.trim().length > 0
-
-  return (
-    <Sheet
-      title="Type the food"
-      onClose={onClose}
-      fixedHeight
-      headerAction={(close) => (
-        <Button variant="quiet" icon={<Icon name="camera" size={18} />} onClick={close}>
-          Camera
-        </Button>
+      {typing && (
+        <FoodSearchSheet
+          title="Type the food"
+          closeLabel="Camera"
+          closeIcon={<Icon name="camera" size={18} />}
+          onClose={() => setTyping(false)}
+          onChoose={chooseFood}
+          saving={flow.saving}
+        />
       )}
-    >
-      {/* Suggestions sit above the input, best match nearest to it, so nothing jumps as you type. */}
-      <div className={styles.results}>
-        {!hasQuery && <p className={styles.resultsNote}>Start typing a food, like lentils, pasta or apple.</p>}
-        {hasQuery && matches.length === 0 && !search.isFetching && (
-          <p className={styles.noMatches}>No match yet. Try a simpler name, like "lentils".</p>
-        )}
-        {matches.length > 0 && (
-          <ul className={styles.matches} aria-label="Matching foods">
-            {matches.map((food) => (
-              <li key={food.id}>
-                <button type="button" className={styles.match} onClick={() => onChoose(food)} disabled={saving}>
-                  {food.name}
-                  <Icon name="chevron" size={18} strokeWidth={2} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <TextField
-        label="Food name"
-        hint={isDemoMode ? 'Demo food list for now; UK food data is coming' : 'Matched against UK food data'}
-        type="search"
-        autoComplete="off"
-        placeholder="e.g. lentils, pasta, apple"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-    </Sheet>
+    </div>
   )
 }

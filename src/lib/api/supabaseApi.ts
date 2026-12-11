@@ -1,5 +1,18 @@
 import { createClient } from '@supabase/supabase-js'
-import type { BarcodeScanResult, Band, FoodMatch, PhotoResult, Research, Scan, ScanMethod, Stats } from '../types.ts'
+import { deviceId } from '../device.ts'
+import type {
+  Band,
+  BarcodeScanResult,
+  FoodMatch,
+  Meal,
+  MealBarcodeResult,
+  MealPhotoResult,
+  PhotoResult,
+  Research,
+  Scan,
+  ScanMethod,
+  Stats,
+} from '../types.ts'
 import type { FibremaxApi } from './types.ts'
 
 interface ScanRow {
@@ -62,7 +75,25 @@ export function createSupabaseApi(url: string, key: string): FibremaxApi {
   const callJson = <T,>(name: string, payload: unknown) =>
     callFunction<T>(name, JSON.stringify(payload), 'application/json')
 
+  // The diary is private to this device, so reads go through the function too.
+  const diary = <T,>(action: string, payload: object = {}) => callJson<T>('meals', { deviceId: deviceId(), action, ...payload })
+
   return {
+    identifyMeal: (image, signal) => callFunction<MealPhotoResult>('scan-meal', image, image.type || 'image/jpeg', signal),
+
+    findMealBarcode: (code) => diary<MealBarcodeResult>('barcode', { code }),
+
+    listMeals: async () => (await diary<{ meals: Meal[] }>('list')).meals,
+
+    addMeal: async (items, method) => {
+      const payload = items.map((item) => ({ foodId: item.food.id, label: item.label, grams: item.grams }))
+      return (await diary<{ meal: Meal }>('add', { method, items: payload })).meal
+    },
+
+    removeMeal: async (id) => {
+      await diary('remove', { id })
+    },
+
     identifyPhoto: (image, signal) => callFunction<PhotoResult>('scan-photo', image, image.type || 'image/jpeg', signal),
 
     scanBarcode: (code) => callJson<BarcodeScanResult>('scan', { method: 'barcode', code }),

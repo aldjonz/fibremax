@@ -1,0 +1,42 @@
+/* A floating pill, level with the Scan button on the right. */
+.tabs {
+  position: fixed;
+  /* Inside the phone-width column on wide screens, 20px from its left edge. */
+  left: max(var(--layout-gutter), calc((100vw - var(--layout-app-max-width)) / 2 + var(--layout-gutter)));
+  bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  height: 56px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  box-shadow: var(--shadow-float);
+}
+
+.tab,
+.tab:hover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 70px;
+  border-radius: var(--radius-pill);
+  color: var(--color-on-primary);
+  font-size: var(--size-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.active,
+.active:hover {
+  background: var(--color-ground);
+  color: var(--color-ink);
+}
+
+/* The usual cobalt outline would vanish against the navy pill. */
+.tab:focus-visible {
+  outline-color: var(--color-highlight);
+  outline-offset: -3px;
+}

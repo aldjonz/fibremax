@@ -454,6 +454,8 @@
   "functions": {
     "scan": { "verify_jwt": false },
     "scan-photo": { "verify_jwt": false },
+    "scan-meal": { "verify_jwt": false },
+    "meals": { "verify_jwt": false },
     "research": { "verify_jwt": false }
   },
 

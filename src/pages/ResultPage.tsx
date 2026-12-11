@@ -55,7 +55,7 @@ function ResultContent() {
       <div className={page.page}>
         <h1 className={page.display}>Scan not found</h1>
         <p className={page.lede}>This scan may have been made on another device.</p>
-        <Button to="/scan">Scan a food</Button>
+        <Button to="/research/scan">Scan a food</Button>
       </div>
     )
   }
@@ -64,7 +64,7 @@ function ResultContent() {
   return (
     <>
       <div className={page.backBar}>
-        <IconButton icon="back" label="Back to home" tone="plain" to="/" />
+        <IconButton icon="back" label="Back to all scans" tone="plain" to="/research" />
         <span className={styles.method}>{methodText[result.method]}</span>
       </div>
 
@@ -126,7 +126,7 @@ function ResultContent() {
         </p>
 
         <div className={styles.footer}>
-          <Button to="/scan" size="lg" block>
+          <Button to="/research/scan" size="lg" block>
             Scan another food
           </Button>
         </div>

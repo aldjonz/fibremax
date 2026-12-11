@@ -1,9 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router'
+import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration } from 'react-router'
 import { Splash } from './components/Splash.tsx'
+import { TabScreens } from './components/TabBar.tsx'
 import { directionForPath, setZoomDirection } from './lib/transitions.ts'
+import { HistoryPage } from './pages/HistoryPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
+import { LeaderboardPage } from './pages/LeaderboardPage.tsx'
+import { LogPage } from './pages/LogPage.tsx'
+import { MealPage } from './pages/MealPage.tsx'
+import { ResearchPage } from './pages/ResearchPage.tsx'
 import { ResultPage } from './pages/ResultPage.tsx'
 import styles from './App.module.css'
 
@@ -38,12 +44,23 @@ const router = createBrowserRouter([
   {
     element: <Shell />,
     children: [
-      { path: '/', element: <HomePage /> },
+      {
+        element: <TabScreens />,
+        children: [
+          { path: '/', element: <HomePage /> },
+          { path: '/history', element: <HistoryPage /> },
+        ],
+      },
       // The camera pulls in the barcode decoder, so it loads on demand.
       { path: '/scan', lazy: () => import('./pages/CameraPage.tsx').then((m) => ({ Component: m.CameraPage })) },
+      { path: '/log', element: <LogPage /> },
+      { path: '/meal/:id', element: <MealPage /> },
+      { path: '/leaderboard', element: <LeaderboardPage /> },
+      // The research path: scan one food, get its score and the research on it. Hidden for now:
+      // it all works, but nothing in the app links to it.
+      { path: '/research', element: <ResearchPage /> },
+      { path: '/research/scan', lazy: () => import('./pages/CameraPage.tsx').then((m) => ({ Component: m.ResearchCameraPage })) },
       { path: '/result/:id', element: <ResultPage /> },
-      // History now lives on the main screen; keep old links working.
-      { path: '/history', element: <Navigate to="/" replace /> },
       { path: '/styleguide', lazy: () => import('./pages/StyleGuidePage.tsx').then((m) => ({ Component: m.StyleGuidePage })) },
     ],
   },

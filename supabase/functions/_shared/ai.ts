@@ -59,8 +59,8 @@ function parseJson<T>(text: string): T {
   return JSON.parse(text.slice(start, end + 1)) as T
 }
 
-/** Sends one prompt (text and optional image) and parses the JSON reply. */
-export async function askJson<T>(system: string, parts: Part[] | string): Promise<T> {
+/** Sends one prompt (text and optional image) and returns the reply. */
+export async function askText(system: string, parts: Part[] | string, json = false): Promise<string> {
   const p = provider()
   if (!p) throw new AiError(401, 'no AI provider configured')
   const list: Part[] = typeof parts === 'string' ? [{ type: 'text', text: parts }] : parts
@@ -76,7 +76,7 @@ export async function askJson<T>(system: string, parts: Part[] | string): Promis
       model: p.model,
       temperature: 0.1,
       max_tokens: 800,
-      ...(p.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      ...(json && p.jsonMode ? { response_format: { type: 'json_object' } } : {}),
       messages: [
         { role: 'system', content: system },
         { role: 'user', content },
@@ -88,7 +88,12 @@ export async function askJson<T>(system: string, parts: Part[] | string): Promis
   const body = await response.json()
   const text = body.choices?.[0]?.message?.content
   if (typeof text !== 'string') throw new AiError(502, `${p.name}: unexpected reply shape`)
-  return parseJson<T>(text)
+  return text
+}
+
+/** As askText, for prompts that ask for a JSON reply. */
+export async function askJson<T>(system: string, parts: Part[] | string): Promise<T> {
+  return parseJson<T>(await askText(system, parts, true))
 }
 
 export function toBase64(bytes: Uint8Array): string {

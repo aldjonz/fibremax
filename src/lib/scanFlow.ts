@@ -1,5 +1,3 @@
-import type { PhotoResult } from './types.ts'
-
 /** Draws a video frame or image onto a canvas, scaled so its long side is at most `maxSide`. */
 export function drawToCanvas(
   source: HTMLVideoElement | ImageBitmap,
@@ -21,17 +19,17 @@ export function canvasToJpeg(canvas: HTMLCanvasElement, quality = 0.8): Promise<
   })
 }
 
-export type ShotOutcome = { kind: 'barcode'; code: string } | { kind: 'photo'; result: PhotoResult }
+export type ShotOutcome<T> = { kind: 'barcode'; code: string } | { kind: 'photo'; result: T }
 
 /**
  * When someone presses the shutter, look for a barcode in the photo while the
  * photo is being identified. If a barcode turns up, cancel the photo check and
  * use the barcode instead: it gives exact product data.
  */
-export async function raceBarcodeAgainstPhoto(options: {
+export async function raceBarcodeAgainstPhoto<T>(options: {
   detectBarcode: () => Promise<string | null>
-  identify: (signal: AbortSignal) => Promise<PhotoResult>
-}): Promise<ShotOutcome> {
+  identify: (signal: AbortSignal) => Promise<T>
+}): Promise<ShotOutcome<T>> {
   const controller = new AbortController()
   const identifying = options.identify(controller.signal)
   identifying.catch(() => {}) // a cancelled check must not surface as an unhandled rejection

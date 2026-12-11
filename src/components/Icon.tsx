@@ -29,6 +29,20 @@ const paths = {
   ),
   flash: <path d="M13 3L5 14h6l-1 7 8-11h-6z" />,
   check: <path d="M5 12l5 5 9-10" />,
+  ring: (
+    <>
+      <circle cx="12" cy="12" r="8.5" strokeOpacity="0.35" />
+      <path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  trophy: (
+    <>
+      <path d="M8 4h8v6a4 4 0 0 1-8 0z" />
+      <path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 20h8" />
+    </>
+  ),
   image: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="2" />

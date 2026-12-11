@@ -1,7 +1,7 @@
 // Names the single food in a photo. Does NOT record a scan: the app may cancel this
 // request when it spots a barcode, and the server can't see that cancel.
 // The photo is passed to the AI model and then discarded; it is never stored.
-import { db } from '../_shared/db.ts'
+import { matchFood, rememberEstimate, toFood } from '../_shared/foods.ts'
 import { fail, json, serve } from '../_shared/http.ts'
 import { AiError, aiEnabled, askJson, toBase64 } from '../_shared/ai.ts'
 import { allow } from '../_shared/rateLimit.ts'
@@ -17,74 +17,6 @@ Name the single main food in the photo. Reply with JSON only:
 - If there is no food, or it is a mixed meal or several different foods, use null for food.`
 
 type Guess = { food: string | null; preparation?: string; fibre_per_100g: number | null; confidence: 'high' | 'medium' | 'low' }
-type FoodRow = { id: string; name: string; fibre_per_100g: number; source: string }
-
-const toFood = (row: FoodRow) => ({
-  id: row.id,
-  name: row.name,
-  fibrePer100g: Number(row.fibre_per_100g),
-  source: row.source,
-})
-
-/** Singular of one word: "bananas" -> "banana", "peaches" -> "peach", "berries" -> "berry". */
-function singular(word: string): string {
-  if (word.length <= 3) return word
-  if (word.endsWith('ies')) return word.slice(0, -3) + 'y'
-  if (/(ches|shes|sses|xes|oes)$/.test(word)) return word.slice(0, -2)
-  if (word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1)
-  return word
-}
-
-/** "Porridge oats" -> "porridgeoat"; "Chick peas" -> "chickpea"; "Oranges" -> "orange". */
-const normalise = (text: string) =>
-  text.trim().toLowerCase().replace(/[^a-z\s]/g, '').split(/\s+/).map(singular).join('')
-
-// CoFID files some foods under a group name first: "Beans, chick peas", "Nuts, cashew".
-const GROUP_NAMES = new Set(['bean', 'nut', 'seed'])
-
-/** The names a food-table row goes by: its first part, plus its second when filed under a group. */
-function namesOf(name: string): string[] {
-  const [first, second] = name.split(',').map(normalise)
-  const names = GROUP_NAMES.has(first) && second ? [first, second] : [first]
-  // "Cashew nuts" also answers to "Cashew".
-  if (first.length > 6 && first.endsWith('nut')) names.push(first.slice(0, -3))
-  return names
-}
-
-/** How typical a CoFID row is for a plain photo of the food: higher is better. */
-function typicality(name: string, preparation: string): number {
-  const n = name.toLowerCase()
-  let score = -name.length / 50 // plainer, shorter names first
-  if (preparation && preparation !== 'other' && n.includes(preparation)) score += 3
-  if (n.includes('average')) score += 2
-  if (preparation === 'raw' && n.includes('flesh only')) score += 1
-  if (n.includes('unsalted')) score += 0.5
-  if (/homemade|with |in .* sauce|fortified/.test(n)) score -= 1
-  if (/\bcooking\b|peeled/.test(n)) score -= 1.5 // e.g. prefer eating apples, skin on
-  return score
-}
-
-/** Finds the food-table row whose name matches the guess, closest to how it's prepared. */
-async function matchReferenceFood(guess: string, preparation: string): Promise<FoodRow | null> {
-  const want = normalise(guess)
-  if (!want) return null
-  const { data } = await db.rpc('search_foods', { q: guess, max_results: 50 })
-  const candidates = ((data ?? []) as FoodRow[]).filter((row) => namesOf(row.name).includes(want))
-  candidates.sort((a, b) => typicality(b.name, preparation) - typicality(a.name, preparation))
-  return candidates[0] ?? null
-}
-
-/** Keeps the AI's estimate as a food row so the scan can point at it, and reuses it next time. */
-async function rememberEstimate(name: string, fibre: number): Promise<FoodRow> {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
-  const id = `ai-${slug}`
-  const { data: existing } = await db.from('foods').select('id, name, fibre_per_100g, source').eq('id', id).maybeSingle()
-  if (existing) return existing as FoodRow
-  const row = { id, name, fibre_per_100g: Math.round(fibre * 10) / 10, source: 'AI estimate', kind: 'ai_estimate' }
-  const { error } = await db.from('foods').upsert(row)
-  if (error) throw error
-  return row
-}
 
 serve(async (req) => {
   if (!aiEnabled()) return json({ status: 'unavailable' })
@@ -114,7 +46,7 @@ serve(async (req) => {
   if (!name) return json({ status: 'no_match' })
 
   const preparation = String(guess.preparation ?? '').toLowerCase()
-  const reference = await matchReferenceFood(name, preparation)
+  const reference = await matchFood(name, preparation)
   if (reference) return json({ status: 'match', food: toFood(reference) })
 
   const fibre = Number(guess.fibre_per_100g)

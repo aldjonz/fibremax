@@ -1,0 +1,44 @@
+/* Centred on the ring: card padding, title and half the ring down. */
+.burst {
+  position: absolute;
+  top: 160px;
+  left: 50%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.dot,
+.strip {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  animation: burst 1500ms var(--motion-spring);
+}
+
+.strip {
+  width: 7px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 40px)) rotate(var(--spin));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+}

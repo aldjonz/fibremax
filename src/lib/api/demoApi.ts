@@ -1,5 +1,6 @@
 import { bandFor, scoreFor } from '../scoring.ts'
-import type { Band, Research, Scan, ScanMethod, Stats } from '../types.ts'
+import { addDays, fibreIn } from '../intake.ts'
+import type { Band, DraftItem, Meal, Research, Scan, ScanMethod, Stats } from '../types.ts'
 import { demoFoods } from './demoFoods.ts'
 import { lookupOpenFoodFacts } from './openFoodFacts.ts'
 import type { FibremaxApi } from './types.ts'
@@ -50,6 +51,66 @@ function save(scans: Scan[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(scans))
 }
 
+const MEALS_KEY = 'fibremax:demo-meals'
+
+const demoItem = (name: string, label: string, grams: number, portion: string): DraftItem => ({
+  food: demoFoods.find((food) => food.name === name)!,
+  label,
+  grams,
+  portion,
+})
+
+/** What the demo "sees" in every photo. */
+const demoPlate = [
+  demoItem('Sweet potato, baked', 'Sweet potato', 180, '1 medium'),
+  demoItem('Chickpeas, canned, drained', 'Chickpeas', 120, '3 tablespoons'),
+  demoItem('Broccoli, boiled', 'Broccoli', 90, '4 florets'),
+]
+
+function toMeal(items: DraftItem[], method: ScanMethod, eatenAt: Date): Meal {
+  const eaten = items.map(({ food, label, grams }) => ({
+    foodName: label,
+    grams,
+    fibrePer100g: food.fibrePer100g,
+    fibreG: fibreIn(food.fibrePer100g, grams),
+    source: food.source,
+  }))
+  return {
+    id: crypto.randomUUID(),
+    method,
+    items: eaten,
+    fibreG: eaten.reduce((sum, item) => sum + item.fibreG, 0),
+    eatenAt: eatenAt.toISOString(),
+  }
+}
+
+/** A few days of eating, so the demo has something to show. */
+function seedMeals(): Meal[] {
+  const breakfast = [demoItem('Porridge oats, raw', 'Porridge oats', 50, '1 bowl'), demoItem('Raspberries', 'Raspberries', 80, '1 handful')]
+  const lunch = [demoItem('Bread, wholemeal', 'Wholemeal bread', 80, '2 slices'), demoItem('Avocado', 'Avocado', 75, 'half')]
+  const meals: Meal[] = []
+  for (let ago = 5; ago >= 0; ago -= 1) {
+    const day = addDays(new Date(), -ago)
+    const at = (hour: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 20)
+    meals.unshift(toMeal(breakfast, 'typed', at(8)))
+    if (ago > 0) meals.unshift(toMeal(lunch, 'photo', at(13)))
+    if (ago > 0 && ago % 3 !== 0) meals.unshift(toMeal(demoPlate, 'photo', at(19)))
+  }
+  return meals
+}
+
+function saveMeals(meals: Meal[]) {
+  localStorage.setItem(MEALS_KEY, JSON.stringify(meals))
+}
+
+function loadMeals(): Meal[] {
+  const raw = localStorage.getItem(MEALS_KEY)
+  if (raw) return JSON.parse(raw) as Meal[]
+  const seeded = seedMeals()
+  saveMeals(seeded)
+  return seeded
+}
+
 /** Generic, well-established fibre findings shown until live research summaries exist. */
 function demoResearch(foodName: string): Research {
   const search = (query: string) => ({
@@ -93,12 +154,39 @@ export function createDemoApi(): FibremaxApi {
     return scan
   }
 
+  const noMatchRequested = () => new URLSearchParams(window.location.search).get('demoPhoto') === 'nomatch'
 
   return {
+    async identifyMeal(_image, signal) {
+      await wait(1400, signal)
+      return noMatchRequested() ? { status: 'no_match' } : { status: 'match', items: demoPlate }
+    },
+
+    async findMealBarcode(code) {
+      const product = await lookupOpenFoodFacts(code)
+      if (product.status !== 'found') return product
+      const { name, fibrePer100g, servingG, source } = product
+      const food = { id: `barcode:${code}`, name, fibrePer100g, source }
+      return { status: 'found', item: { food, label: name, grams: servingG ?? 30, portion: servingG ? '1 serving' : '' } }
+    },
+
+    async listMeals() {
+      return loadMeals()
+    },
+
+    async addMeal(items, method) {
+      const meal = toMeal(items, method, new Date())
+      saveMeals([meal, ...loadMeals()])
+      return meal
+    },
+
+    async removeMeal(id) {
+      saveMeals(loadMeals().filter((meal) => meal.id !== id))
+    },
+
     async identifyPhoto(_image, signal) {
       await wait(1400, signal)
-      const noMatch = new URLSearchParams(window.location.search).get('demoPhoto') === 'nomatch'
-      if (noMatch) return { status: 'no_match' }
+      if (noMatchRequested()) return { status: 'no_match' }
       return { status: 'match', food: demoFoods[0] }
     },
 

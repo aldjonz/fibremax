@@ -1,6 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api/index.ts'
-import type { FoodMatch, Scan } from '../lib/types.ts'
+import type { DraftItem, FoodMatch, Meal, Scan, ScanMethod } from '../lib/types.ts'
+
+/** Everything this person has logged, newest first. */
+export const useMeals = () => useQuery({ queryKey: ['meals'], queryFn: () => api.listMeals() })
+
+export function useAddMeal() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ items, method }: { items: DraftItem[]; method: ScanMethod }) => api.addMeal(items, method),
+    // Straight into the cache, so the main screen has the new total as it opens.
+    onSuccess: async (meal) => {
+      await client.cancelQueries({ queryKey: ['meals'] })
+      if (client.getQueryData<Meal[]>(['meals'])) {
+        client.setQueryData<Meal[]>(['meals'], (meals = []) => [meal, ...meals])
+      } else {
+        await client.fetchQuery({ queryKey: ['meals'], queryFn: () => api.listMeals() })
+      }
+    },
+  })
+}
+
+export function useRemoveMeal() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.removeMeal(id),
+    onSuccess: async (_result, id) => {
+      await client.cancelQueries({ queryKey: ['meals'] })
+      client.setQueryData<Meal[]>(['meals'], (meals) => meals?.filter((meal) => meal.id !== id))
+    },
+  })
+}
+
+// ---- The research path (hidden for now) ----
 
 export const useStats = () => useQuery({ queryKey: ['stats'], queryFn: () => api.getStats() })
 

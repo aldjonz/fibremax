@@ -14,3 +14,6 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
 export function formatNumber(value: number): string {
   return value.toLocaleString('en-GB')
 }
+
+/** "08:20" */
+export const timeOfDay = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })

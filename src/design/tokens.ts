@@ -18,6 +18,8 @@ export const tokens = {
     border: 'rgba(28, 33, 83, 0.15)',
     primary: '#0054D8', // cobalt: main actions, "High fibre"
     'on-primary': '#F5EFE1',
+    'primary-soft': '#7DA6E8', // a day short of its goal, next to cobalt ones that made it
+    'on-primary-faint': 'rgba(245, 239, 225, 0.22)', // ring track and dividers on cobalt
     peach: '#FFDDBF',
     highlight: '#F8CD5F', // Dr Karan's highlighter yellow, behind his name
     mint: '#A8E8E2',
@@ -72,6 +74,7 @@ export const tokens = {
     hero: '36px',
     '4xl': '44px',
     '5xl': '52px',
+    '6xl': '60px',
   },
   weight: {
     regular: '400',

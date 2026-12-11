@@ -15,9 +15,12 @@ export function setZoomDirection(direction: ZoomDirection) {
   document.documentElement.dataset.zoom = direction
 }
 
-/** Opening any screen zooms in; going back to the main screen zooms out. */
+/** The screens everything else opens from: the two tabs, and the (hidden) research list. */
+const BASE_SCREENS = new Set(['/', '/history', '/research'])
+
+/** Opening any screen zooms in; going back to a base screen zooms out. */
 export function directionForPath(pathname: string): ZoomDirection {
-  return pathname === '/' ? 'close' : 'open'
+  return BASE_SCREENS.has(pathname) ? 'close' : 'open'
 }
 
 export const supportsViewTransitions = () => typeof document !== 'undefined' && 'startViewTransition' in document
