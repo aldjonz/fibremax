@@ -1,0 +1,213 @@
+/* Plain rows sit in the card with a hairline between them. */
+.low + .low {
+  border-top: 1px solid var(--color-border);
+}
+
+.row,
+.row:hover {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.name {
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.meta {
+  font-size: var(--size-sm);
+  color: var(--color-muted);
+}
+
+.grams {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+.chevron {
+  display: grid;
+  flex-shrink: 0;
+  color: var(--color-muted);
+}
+
+/* ---------- The highlight: gold for high fibre, mint for good ---------- */
+
+/* Wider than the plain rows, so the colour reaches past the text on both sides. */
+.high,
+.source {
+  margin: var(--space-2) calc(var(--space-2) * -1);
+}
+
+.high .row,
+.source .row {
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.high .row::before,
+.source .row::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.high .row::before {
+  background: var(--color-highlight);
+}
+
+.source .row::before {
+  background: var(--color-mint);
+}
+
+.high .meta,
+.source .meta,
+.high .chevron,
+.source .chevron {
+  color: var(--color-text);
+}
+
+.high .name,
+.source .name {
+  font-weight: var(--weight-bold);
+}
+
+.high .grams,
+.source .grams {
+  font-size: var(--size-2xl);
+}
+
+.badge {
+  position: relative;
+  margin: 5px 0;
+}
+
+/* ---------- Lighting up, one row after another ---------- */
+
+/* The colour sweeps across like a highlighter pen... */
+.animated .row::before {
+  animation: sweep 560ms var(--motion-spring) var(--delay) both;
+}
+
+/* ...the badge and the grams pop... */
+.animated .badge {
+  animation: pop 460ms calc(var(--delay) + 220ms) both;
+}
+
+.animated:not(.low) .grams {
+  animation: bump 520ms calc(var(--delay) + 260ms) both;
+}
+
+/* ...and for high fibre, a glint crosses the gold as sparks fly. */
+.high.animated .row::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 245, 0.85) 50%, transparent 60%) no-repeat;
+  background-position: 150% 0;
+  background-size: 250% 100%;
+  content: '';
+  animation: glint 900ms calc(var(--delay) + 480ms) ease-out both;
+}
+
+.sparks {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.sparks span {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3px;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  animation: spark 800ms var(--motion-spring) calc(var(--delay) + 340ms);
+}
+
+@keyframes sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.18) rotate(-3deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes bump {
+  45% {
+    transform: scale(1.3);
+  }
+}
+
+@keyframes glint {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated .row::before,
+  .animated .badge,
+  .animated .grams {
+    animation: none;
+  }
+
+  .high.animated .row::after,
+  .sparks {
+    display: none;
+  }
+}

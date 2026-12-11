@@ -1,12 +1,12 @@
 import { useParams } from 'react-router'
 import { Button } from '../components/Button.tsx'
-import { BandChip, EvidenceBadge } from '../components/Chips.tsx'
+import { BandChip } from '../components/Chips.tsx'
 import { IconButton } from '../components/IconButton.tsx'
 import { ZoomScreen } from '../components/ZoomScreen.tsx'
+import { ResearchSection } from '../components/ResearchSection.tsx'
 import { ScoreRing } from '../components/ScoreRing.tsx'
-import { useResearch, useScan } from '../hooks/queries.ts'
-import { formatFibre, HIGH_FIBRE_G, SOURCE_OF_FIBRE_G } from '../lib/scoring.ts'
-import type { Scan } from '../lib/types.ts'
+import { useScan } from '../hooks/queries.ts'
+import { formatFibre, thresholdText } from '../lib/scoring.ts'
 import page from './pages.module.css'
 import styles from './ResultPage.module.css'
 
@@ -14,18 +14,6 @@ const methodText = {
   photo: 'Identified from your photo',
   barcode: 'Found by barcode',
   typed: 'You typed this food',
-} as const
-
-function thresholdText(scan: Scan): string {
-  if (scan.band === 'high') return `UK "high fibre" starts at ${HIGH_FIBRE_G} g per 100 g`
-  if (scan.band === 'source') return `${SOURCE_OF_FIBRE_G} g+ is a "source of fibre"; ${HIGH_FIBRE_G} g+ is high`
-  return `Below ${SOURCE_OF_FIBRE_G} g per 100 g, the UK "source of fibre" mark`
-}
-
-const researchNote = {
-  demo: 'Example research cards. Live research from PubMed is coming. Not medical advice.',
-  papers: 'The strongest matching PubMed papers on fibre and gut health. Not medical advice.',
-  ai: 'AI summary of published papers on PubMed. Check the sources. Not medical advice.',
 } as const
 
 /** Zooms out of the scan row (or the camera) that opened it. */
@@ -40,7 +28,6 @@ export function ResultPage() {
 function ResultContent() {
   const { id = '' } = useParams()
   const scan = useScan(id)
-  const research = useResearch(scan.data?.foodName)
 
   if (scan.isPending) {
     return (
@@ -78,7 +65,7 @@ function ResultContent() {
             <span className={styles.grams}>
               {formatFibre(result.fibrePer100g)} <span className={styles.per}>per 100 g</span>
             </span>
-            <span className={styles.threshold}>{thresholdText(result)}</span>
+            <span className={styles.threshold}>{thresholdText(result.band)}</span>
           </div>
           <p className={styles.dataSource}>
             {result.source === 'AI estimate'
@@ -87,43 +74,7 @@ function ResultContent() {
           </p>
         </section>
 
-        <section className={page.stack} aria-labelledby="research-heading">
-          <h2 id="research-heading" className={styles.researchHeading}>
-            Fibre &amp; gut health research
-          </h2>
-          {research.isPending ? (
-            <>
-              <div className={page.skeleton} />
-              <div className={page.skeleton} />
-              <div className={page.skeleton} />
-            </>
-          ) : research.isError ? (
-            <p className={page.empty}>Research couldn't load right now.</p>
-          ) : (
-            <ul className={page.list}>
-              {research.data.claims.map((claim) => (
-                <li key={claim.claim} className={styles.claim}>
-                  <div className={styles.claimTop}>
-                    <span className={styles.claimText}>{claim.claim}</span>
-                    <EvidenceBadge level={claim.evidence} />
-                  </div>
-                  <span className={styles.claimMeta}>
-                    {claim.studyType} ·{' '}
-                    {claim.sources.map((source) => (
-                      <a key={source.url} href={source.url} target="_blank" rel="noreferrer">
-                        {source.title}
-                      </a>
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <p className={page.muted}>
-          {research.data ? researchNote[research.data.kind] : researchNote.ai}
-        </p>
+        <ResearchSection foodName={result.foodName} />
 
         <div className={styles.footer}>
           <Button to="/research/scan" size="lg" block>

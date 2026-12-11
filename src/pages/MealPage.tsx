@@ -1,26 +1,37 @@
-import { useNavigate, useParams } from 'react-router'
+import { useState } from 'react'
+import { useNavigate, useParams, useViewTransitionState } from 'react-router'
 import { Button } from '../components/Button.tsx'
 import { IconButton } from '../components/IconButton.tsx'
+import { IngredientRow } from '../components/IngredientRow.tsx'
 import { ZoomScreen } from '../components/ZoomScreen.tsx'
 import { useMeals, useRemoveMeal } from '../hooks/queries.ts'
 import { timeOfDay } from '../lib/format.ts'
 import { DAILY_GOAL_G, formatGrams } from '../lib/intake.ts'
+import { bandFor } from '../lib/scoring.ts'
 import { setZoomDirection } from '../lib/transitions.ts'
 import page from './pages.module.css'
 import styles from './MealPage.module.css'
+
+const FIRST_HIGHLIGHT_MS = 480
+const NEXT_HIGHLIGHT_MS = 240
 
 const longDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** One logged meal: what was in it, and the way to take it back out. */
 export function MealPage() {
+  const { id } = useParams()
+  // Opening or closing one of its foods: that row zooms, and the meal stays behind it.
+  const atFood = useViewTransitionState(`/meal/${id}/food/:index`)
+  // Coming back from a food, the highlights are already lit.
+  const [animate] = useState(!atFood)
   return (
-    <ZoomScreen>
-      <MealContent />
+    <ZoomScreen background={atFood}>
+      <MealContent animate={animate} />
     </ZoomScreen>
   )
 }
 
-function MealContent() {
+function MealContent({ animate }: { animate: boolean }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const meals = useMeals()
@@ -53,6 +64,13 @@ function MealContent() {
     navigate('/history', { replace: true, viewTransition: true })
   }
 
+  // High and good fibre foods light up in turn, once the screen has finished opening.
+  const lights = meal.items.map((item) => bandFor(item.fibrePer100g) !== 'low')
+  const rows = meal.items.map((item, index) => ({
+    item,
+    delay: animate ? FIRST_HIGHLIGHT_MS + NEXT_HIGHLIGHT_MS * lights.slice(0, index).filter(Boolean).length : null,
+  }))
+
   const sources = [...new Set(meal.items.map((item) => item.source))]
   return (
     <>
@@ -70,16 +88,8 @@ function MealContent() {
         </section>
 
         <ul className={styles.items}>
-          {meal.items.map((item, index) => (
-            <li key={index}>
-              <span className={styles.text}>
-                <span className={styles.name}>{item.foodName}</span>
-                <span className={styles.meta}>
-                  {item.grams} g portion, {formatGrams(item.fibrePer100g)} g fibre per 100 g
-                </span>
-              </span>
-              <span className={styles.itemGrams}>{formatGrams(item.fibreG)} g</span>
-            </li>
+          {rows.map(({ item, delay }, index) => (
+            <IngredientRow key={index} item={item} to={`/meal/${meal.id}/food/${index}`} delay={delay} />
           ))}
         </ul>
 

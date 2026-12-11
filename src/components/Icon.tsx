@@ -29,6 +29,7 @@ const paths = {
   ),
   flash: <path d="M13 3L5 14h6l-1 7 8-11h-6z" />,
   check: <path d="M5 12l5 5 9-10" />,
+  star: <path d="M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z" fill="currentColor" />,
   ring: (
     <>
       <circle cx="12" cy="12" r="8.5" strokeOpacity="0.35" />

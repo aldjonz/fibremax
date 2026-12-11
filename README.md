@@ -52,6 +52,7 @@ cp .env.example .env.local  # fill in API_URL and PUBLISHABLE_KEY, then restart 
 - Days, weeks and streaks use the phone's own clock (`src/lib/intake.ts`). The goal is 30 g a day, the UK recommendation for adults.
 - Two tabs: Tracking (the ring, the week, the leaderboard) and History (every entry from the last 90 days, by day).
 - The leaderboard's other players are made up (`src/lib/leaderboard.ts`).
+- In a meal, foods with at least 6 g of fibre per 100 g light up gold ("High fibre") and 3 g or more light up mint ("Good fibre"), the UK claim thresholds. Every food opens the studies on it.
 
 ## The research path (hidden)
 

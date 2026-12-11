@@ -1,30 +1,20 @@
 // Research cards about fibre and gut health for a food.
 // Papers come from PubMed (free, no key). With an AI provider set (see _shared/ai.ts), it turns the
 // abstracts into three plain-English claims that cite only those papers; without it, the
-// strongest papers are shown as they are. Results are cached per food in public.research.
+// strongest papers are shown as they are. A food nobody has studied gets no claims, rather than
+// ones about something else. Results are cached per food in public.research.
 import { db } from '../_shared/db.ts'
 import { fail, json, readJson, serve } from '../_shared/http.ts'
-import { aiEnabled, askJson } from '../_shared/ai.ts'
+import { aiEnabled, askJson, askText } from '../_shared/ai.ts'
 import { allow } from '../_shared/rateLimit.ts'
+import { topicFor } from '../_shared/researchTopic.ts'
 
 type Evidence = 'strong' | 'moderate' | 'emerging'
 type Claim = { claim: string; evidence: Evidence; studyType: string; sources: { title: string; url: string }[] }
 type Paper = { pmid: string; title: string; url: string; year: string; types: string[]; abstract: string; cited: number }
 
-const STOP = new Set(
-  'raw boiled dried fresh cooked canned baked frozen white brown red green whole wholemeal flesh only in and with the sauce drained plain original classic light free mix style'.split(' '),
-)
-
-const singular = (word: string) => (word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word)
-
-/** "Porridge oats, raw" -> topic "porridge oats", terms ["porridge oats", "porridge oat"] / fallback ["porridge", "oat", "oats"]. */
-function topicFor(foodName: string) {
-  const topic = foodName.split(',')[0].trim().toLowerCase().replace(/[^a-z\s-]/g, '').replace(/\s+/g, ' ').slice(0, 60)
-  const phrase = [...new Set([topic, topic.split(' ').map(singular).join(' ')])]
-  const words = topic.split(' ').filter((w) => w.length >= 4 && !STOP.has(w))
-  const loose = [...new Set(words.flatMap((w) => [w, singular(w)]))]
-  return { topic, phrase, loose }
-}
+// Raise this when the rules below change, so summaries made under the old ones aren't reused.
+const CACHE_VERSION = 'v3:'
 
 const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils'
 const anyOf = (terms: string[]) => '(' + terms.map((t) => `"${t}"[tiab]`).join(' OR ') + ')'
@@ -41,10 +31,8 @@ async function ncbi(url: string): Promise<Response> {
 }
 
 /** PubMed search (free, no key at this volume), best match first. */
-async function searchPapers(foodTerms: string[] | null): Promise<Paper[]> {
-  // With no food terms, fall back to reviews of fibre and gut health in general.
-  const general = '(meta-analysis[pt] OR systematic review[pt])'
-  const base = [foodTerms ? anyOf(foodTerms) : general, FIBRE_GUT, 'hasabstract', 'english[la]', '2000:3000[dp]'].join(' AND ')
+async function searchPapers(foodTerms: string[]): Promise<Paper[]> {
+  const base = [anyOf(foodTerms), FIBRE_GUT, 'hasabstract', 'english[la]', '2000:3000[dp]'].join(' AND ')
   // PubMed's standard filter for "not animal-only" studies.
   const term = `(${base}) NOT (animals[mh] NOT humans[mh])`
   const search = new URLSearchParams({ db: 'pubmed', term, retmode: 'json', retmax: '25', sort: 'relevance', tool: 'fibremax' })
@@ -92,7 +80,7 @@ async function addAbstracts(papers: Paper[]): Promise<Paper[]> {
 }
 
 // Titles that are about farming, animals or lab work rather than people eating food.
-const OFF_TOPIC = /\b(crops?|soils?|plants?|poultry|broilers?|chickens?|pigs?|piglets?|swine|rats?|mice|mouse|murine|cattle|cows?|fish|dogs?|cats?|horses?|fertili[sz]ers?|inoculants?|in vitro)\b/i
+const OFF_TOPIC = /\b(crops?|soils?|plants?|poultry|broilers?|chickens?|pigs?|piglets?|swine|rats?|mice|mouse|murine|cattle|cows?|fish|hens?|laying|livestock|ruminants?|lambs?|calves|infants?|dogs?|cats?|horses?|fertili[sz]ers?|inoculants?|in vitro)\b/i
 const ON_TOPIC = /\b(fib(re|er)s?|gut|microbio\w*|bowel|constipation|colon\w*|prebiotic\w*|stool)\b/i
 const relevance = (p: Paper) => (OFF_TOPIC.test(p.title) ? -10 : 0) + (ON_TOPIC.test(p.title) ? 1 : 0)
 
@@ -123,8 +111,12 @@ function papersAsClaims(papers: Paper[]): Claim[] {
 }
 
 const SYSTEM = `You write short, careful research summaries for a UK app about dietary fibre and gut health.
-You are given numbered paper abstracts. Write exactly 3 claims about how the named food, or the fibre in it, relates to gut health or fibre intake.
+You are given numbered paper abstracts. Write up to 3 claims about how people eating the named food, or the fibre in it, affects gut health.
 Rules:
+- Every claim must be about the named food itself. Skip any abstract that only mentions it in passing, is about a different food, or is about feeding farm animals. Never stretch a finding about another food to fit.
+- If only one or two abstracts are really about it, write one or two claims. If none are, reply {"claims": []}. That is a good answer.
+- Only gut health: gut bacteria, digestion, regularity. Nothing about treating, easing or preventing an illness, allergy or intolerance.
+- Never say how much fibre the food contains, or that it is high in or a source of fibre.
 - Each claim must be directly supported by the abstracts you cite. Never use outside knowledge or invent findings.
 - Plain English for the public, at most 120 characters, no medical advice, no hype. Use UK spelling ("fibre").
 - Call the food by its everyday name without how it is prepared: "oats", not "raw oats"; "lentils", not "boiled red lentils".
@@ -144,7 +136,7 @@ async function aiClaims(foodName: string, found: Paper[]): Promise<Claim[]> {
     SYSTEM,
     `Food: ${foodName}\n\nAbstracts:\n\n${listed}`,
   )
-  return (reply.claims ?? [])
+  const claims = (reply.claims ?? [])
     .map((c) => {
       const cited = [...new Set(c.sources ?? [])].map((n) => papers[Number(n) - 1]).filter(Boolean)
       // Evidence level comes from the strongest cited paper's publication type, not from the model.
@@ -155,19 +147,44 @@ async function aiClaims(foodName: string, found: Paper[]): Promise<Claim[]> {
         evidence: best?.evidence ?? 'emerging',
         // Keep the model's label (e.g. "Animal studies") only where PubMed's type is generic.
         studyType: best && best.score > 0 ? best.studyType : aiLabel || 'Study',
+        cited,
         sources: cited.map((p) => ({ title: p.title.length > 60 ? `${p.title.slice(0, 57)}…` : p.title, url: p.url })),
       }
     })
-    .filter((c) => c.claim && c.sources.length > 0)
+    // How much fibre is in a food comes from the food data, never from the AI.
+    .filter((c) => c.claim && c.sources.length > 0 && !/\b(high in|rich in|source of|low in|contains?)\b.*\bfib(re|er)\b/i.test(c.claim))
     .slice(0, 3)
+  return supported(foodName, claims)
+}
+
+const CHECK_SYSTEM = `You check claims in a health app against the research papers they cite. Be strict: people may act on these.
+For each numbered claim, answer "yes" only if all of these are true:
+- The cited abstract itself reports that finding. Not merely something similar, and not something you know from elsewhere.
+- The finding is about the named food or fibre from it. Not a different food, not a whole diet that happens to include it, not a diet that limits or avoids it.
+- It is about gut health, gut bacteria, digestion or regularity, and does not suggest the food treats, eases or prevents an illness, allergy or intolerance.
+- If the study was in animals or a lab, the claim says so.
+Otherwise answer "no". Reply with one line per claim and nothing else, like:
+1 yes
+2 no`
+
+/** A second look: keeps only the claims that the papers they cite really make. */
+async function supported(foodName: string, claims: (Claim & { cited: Paper[] })[]): Promise<Claim[]> {
+  if (claims.length === 0) return []
+  const listed = claims
+    .map((c, i) => `Claim ${i + 1}: ${c.claim}\nCited:\n${c.cited.map((p) => `- ${p.title}. ${p.abstract}`).join('\n')}`)
+    .join('\n\n')
+  const reply = await askText(CHECK_SYSTEM, `Food: ${foodName}\n\n${listed}`)
+  const passed = new Set([...reply.matchAll(/^\W*(?:claim\s*)?(\d+)\W+yes\b/gim)].map(([, n]) => Number(n)))
+  return claims.filter((_, i) => passed.has(i + 1)).map(({ cited: _cited, ...claim }) => claim)
 }
 
 serve(async (req) => {
   const body = await readJson<{ foodName?: string }>(req)
   const foodName = String(body?.foodName ?? '').trim().slice(0, 200)
   if (!foodName) return fail(400, 'bad_request')
-  const { topic, phrase, loose } = topicFor(foodName)
-  if (!topic) return fail(400, 'bad_request')
+  const { topic: name, phrase, loose } = topicFor(foodName)
+  if (!name) return fail(400, 'bad_request')
+  const topic = CACHE_VERSION + name
   const useAi = aiEnabled()
 
   const { data: cached } = await db.from('research').select('claims, kind').eq('topic', topic).maybeSingle()
@@ -179,23 +196,20 @@ serve(async (req) => {
   const usable = (list: Paper[]) => strongestFirst(list).length >= 3
   let papers = await searchPapers(phrase)
   if (!usable(papers) && loose.length) papers = await searchPapers(loose)
-  if (!usable(papers)) papers = [...strongestFirst(papers), ...(await searchPapers(null))]
 
   let kind: 'ai' | 'papers' = 'papers'
-  let claims: Claim[] = []
+  let claims: Claim[] | null = null
   if (useAi) {
     try {
+      // None is an answer too: some foods just haven't been studied for this.
       claims = await aiClaims(foodName, papers)
       kind = 'ai'
     } catch (error) {
       console.error('AI summary failed, showing papers instead', error)
     }
   }
-  if (claims.length === 0) {
-    kind = 'papers'
-    claims = papersAsClaims(papers)
-  }
+  claims ??= papersAsClaims(papers)
 
-  if (claims.length > 0) await db.from('research').upsert({ topic, claims, kind, created_at: new Date().toISOString() })
+  if (kind === 'ai' || claims.length > 0) await db.from('research').upsert({ topic, claims, kind, created_at: new Date().toISOString() })
   return json({ kind, claims })
 })

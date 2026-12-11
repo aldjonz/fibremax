@@ -31,6 +31,13 @@ export const bandShortLabel: Record<Band, string> = {
   low: 'Low',
 }
 
+/** Where a band sits against the UK thresholds. */
+export function thresholdText(band: Band): string {
+  if (band === 'high') return `UK "high fibre" starts at ${HIGH_FIBRE_G} g per 100 g`
+  if (band === 'source') return `${SOURCE_OF_FIBRE_G} g+ per 100 g is a "source of fibre"; ${HIGH_FIBRE_G} g+ is high`
+  return `Below ${SOURCE_OF_FIBRE_G} g per 100 g, the UK "source of fibre" mark`
+}
+
 export function formatFibre(fibrePer100g: number): string {
   return `${fibrePer100g.toFixed(1)} g`
 }

@@ -35,5 +35,6 @@ export interface FibremaxApi {
   getScan(id: string): Promise<Scan | null>
   listScans(): Promise<Scan[]>
   getStats(): Promise<Stats>
+  /** What studies say about a food. Also used by the meal screens. */
   getResearch(foodName: string): Promise<Research>
 }

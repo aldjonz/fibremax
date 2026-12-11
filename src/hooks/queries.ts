@@ -32,7 +32,7 @@ export function useRemoveMeal() {
   })
 }
 
-// ---- The research path (hidden for now) ----
+// ---- The research path (hidden for now, except useResearch) ----
 
 export const useStats = () => useQuery({ queryKey: ['stats'], queryFn: () => api.getStats() })
 

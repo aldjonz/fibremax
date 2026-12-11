@@ -6,6 +6,7 @@ import { TabScreens } from './components/TabBar.tsx'
 import { directionForPath, setZoomDirection } from './lib/transitions.ts'
 import { HistoryPage } from './pages/HistoryPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
+import { IngredientPage } from './pages/IngredientPage.tsx'
 import { LeaderboardPage } from './pages/LeaderboardPage.tsx'
 import { LogPage } from './pages/LogPage.tsx'
 import { MealPage } from './pages/MealPage.tsx'
@@ -23,7 +24,7 @@ function Shell() {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
-      if (link && link.origin === location.origin) setZoomDirection(directionForPath(link.pathname))
+      if (link && link.origin === location.origin) setZoomDirection(directionForPath(link.pathname, location.pathname))
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
@@ -55,6 +56,7 @@ const router = createBrowserRouter([
       { path: '/scan', lazy: () => import('./pages/CameraPage.tsx').then((m) => ({ Component: m.CameraPage })) },
       { path: '/log', element: <LogPage /> },
       { path: '/meal/:id', element: <MealPage /> },
+      { path: '/meal/:id/food/:index', element: <IngredientPage /> },
       { path: '/leaderboard', element: <LeaderboardPage /> },
       // The research path: scan one food, get its score and the research on it. Hidden for now:
       // it all works, but nothing in the app links to it.

@@ -18,9 +18,9 @@ export function setZoomDirection(direction: ZoomDirection) {
 /** The screens everything else opens from: the two tabs, and the (hidden) research list. */
 const BASE_SCREENS = new Set(['/', '/history', '/research'])
 
-/** Opening any screen zooms in; going back to a base screen zooms out. */
-export function directionForPath(pathname: string): ZoomDirection {
-  return BASE_SCREENS.has(pathname) ? 'close' : 'open'
+/** Opening any screen zooms in; going back to a base screen, or up a level, zooms out. */
+export function directionForPath(to: string, from: string): ZoomDirection {
+  return BASE_SCREENS.has(to) || from.startsWith(`${to}/`) ? 'close' : 'open'
 }
 
 export const supportsViewTransitions = () => typeof document !== 'undefined' && 'startViewTransition' in document
