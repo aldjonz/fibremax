@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type InputHTMLAttributes, type PointerEvent, type ReactNode } from 'react'
+import { useVisibleArea } from '../hooks/useVisibleArea.ts'
 import styles from './Bits.module.css'
 
 /** Plain surface card. */
@@ -69,7 +70,9 @@ const SHEET_CLOSE_MS = 240
  */
 export function Sheet({ title, onClose, headerAction, fixedHeight = false, children }: SheetProps) {
   const titleId = useId()
+  const scrimRef = useRef<HTMLDivElement>(null)
   const ref = useRef<HTMLDivElement>(null)
+  useVisibleArea(scrimRef)
   const [closing, setClosing] = useState(false)
 
   const close = useCallback(() => {
@@ -81,6 +84,7 @@ export function Sheet({ title, onClose, headerAction, fixedHeight = false, child
 
   // Focus the sheet's text field without letting the browser scroll it into view:
   // while the sheet is still sliding up from below, that scroll would yank the screen.
+  // (useVisibleArea is what keeps it clear of the keyboard.)
   useEffect(() => {
     ref.current?.querySelector('input')?.focus({ preventScroll: true })
   }, [])
@@ -129,7 +133,7 @@ export function Sheet({ title, onClose, headerAction, fixedHeight = false, child
   }
 
   return (
-    <div className={[styles.scrim, closing ? styles.closing : ''].join(' ')} onClick={close}>
+    <div ref={scrimRef} className={[styles.scrim, closing ? styles.closing : ''].join(' ')} onClick={close}>
       <div
         ref={ref}
         role="dialog"

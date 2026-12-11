@@ -118,7 +118,12 @@
   font-weight: var(--weight-bold);
 }
 
+.fallback button {
+  margin-top: var(--space-3);
+}
+
 .fallbackBody {
+  text-wrap: balance;
   font-size: var(--size-base);
   color: var(--color-on-camera-muted);
 }

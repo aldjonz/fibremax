@@ -6,7 +6,7 @@ import { FoodSearchSheet } from '../components/FoodSearchSheet.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { IconButton } from '../components/IconButton.tsx'
 import { ZoomScreen } from '../components/ZoomScreen.tsx'
-import { useCamera, useLiveBarcode } from '../hooks/useCamera.ts'
+import { useCamera, useLiveBarcode, type CameraRefusal } from '../hooks/useCamera.ts'
 import { useMealFlow, useResearchFlow, type CameraFlow, type Problem } from '../hooks/useCameraFlow.ts'
 import { findBarcode } from '../lib/barcode.ts'
 import { canvasToJpeg, drawToCanvas, raceBarcodeAgainstPhoto } from '../lib/scanFlow.ts'
@@ -14,6 +14,12 @@ import type { FoodMatch } from '../lib/types.ts'
 import styles from './CameraPage.module.css'
 
 type Phase = { name: 'aiming' } | { name: 'checking-photo' } | { name: 'barcode-found' } | { name: 'error' } | Problem
+
+const refusalHelp: Record<CameraRefusal, string> = {
+  ask: 'Fibremax uses your camera to see your food. You can also choose a photo below.',
+  site: 'Your browser is blocking it. Tap the icon next to the web address, allow the camera, then try again.',
+  phone: "Your phone is blocking it. In your phone's settings, find your browser's app, allow the camera, then try again.",
+}
 
 /** Photo long side sent for identification; small keeps uploads fast. */
 const PHOTO_MAX_SIDE = 768
@@ -41,7 +47,7 @@ export function ResearchCameraPage() {
 function CameraScreen({ flow }: { flow: CameraFlow }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const camera = useCamera(videoRef)
+  const { state: camera, refusal, retry } = useCamera(videoRef)
   // Closing goes back to the tab the Scan button was on.
   const openedFrom = (useLocation().state as { from?: string } | null)?.from ?? flow.home
   const [phase, setPhase] = useState<Phase>({ name: 'aiming' })
@@ -115,7 +121,16 @@ function CameraScreen({ flow }: { flow: CameraFlow }) {
   return (
     <div className={styles.camera}>
       <video ref={videoRef} className={styles.video} playsInline muted aria-hidden="true" />
-      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFileChosen} />
+      {/* With the camera refused, this opens the photo library: the phone's own camera would ask
+          for permission again, and a yes there wouldn't turn this one on. */}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        capture={camera === 'denied' ? undefined : 'environment'}
+        hidden
+        onChange={onFileChosen}
+      />
 
       <div className={styles.topBar}>
         <IconButton icon="close" label="Close scanner" tone="camera" to={openedFrom} />
@@ -125,14 +140,15 @@ function CameraScreen({ flow }: { flow: CameraFlow }) {
         {camera === 'denied' || camera === 'unavailable' ? (
           <div className={styles.fallback}>
             <Icon name="image" size={32} />
-            <p className={styles.fallbackTitle}>
-              {camera === 'denied' ? 'Camera access is off' : "Camera isn't available"}
-            </p>
+            <p className={styles.fallbackTitle}>{camera === 'denied' ? 'Camera access is off' : "Camera isn't available"}</p>
             <p className={styles.fallbackBody}>
               {camera === 'denied'
-                ? 'Allow camera access in your browser settings, or choose a photo instead.'
-                : 'Choose a photo of a food or its barcode instead.'}
+                ? refusalHelp[refusal]
+                : retry
+                  ? 'Another app may be using it. You can also choose a photo below.'
+                  : "This browser can't use it. Choose a photo below, or open Fibremax in Chrome or Safari."}
             </p>
+            {retry && <Button onClick={retry}>{camera === 'denied' && refusal === 'ask' ? 'Turn on camera' : 'Try again'}</Button>}
           </div>
         ) : (
           <div className={styles.reticle} aria-hidden="true">
